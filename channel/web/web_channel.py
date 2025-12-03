@@ -112,6 +112,9 @@ class WebChannel(ChatChannel):
             session_id = json_data.get('session_id', f'session_{int(time.time())}')
             prompt = json_data.get('message', '')
             
+            # 确保 web channel 无需前缀匹配（每次处理消息前都设置，防止配置被覆盖）
+            conf()["single_chat_prefix"] = [""]
+            
             # 生成请求ID
             request_id = self._generate_request_id()
             
@@ -128,6 +131,11 @@ class WebChannel(ChatChannel):
             
             # 创建上下文
             context = self._compose_context(ContextType.TEXT, prompt, msg=msg)
+            
+            # 检查 context 是否为 None（前缀不匹配或其他原因导致）
+            if context is None:
+                logger.warning(f"[WebChannel] Context is None, message may not match prefix. prompt: {prompt[:50]}")
+                return json.dumps({"status": "error", "message": "Message processing failed: context is None"})
 
             # 添加必要的字段
             context["session_id"] = session_id
